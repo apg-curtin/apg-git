@@ -1,0 +1,46 @@
+
+common: 
+  fetch: ssh://git@github.com/tpg-curtin
+
+default:
+  
+  - repo: fparse
+    dir: modules/fparse
+
+  - repo: SCIPS
+    dir: modules/SCIPS
+
+  - repo: futils
+    dir: modules/futils
+    fetch: ssh://git@github.com/tpg-curtin 
+
+  - repo: GPUfort
+    dir: modules/GPUfort
+
+  - repo: linalg
+    dir: modules/linalg
+
+  - repo: species-parser
+    dir: modules/species-parser
+
+  - repo: template
+    dir: config/template
+
+  - repo: H-diagonalisation-starter
+    dir: student-resources/H-diagonalisation-starter
+
+  - repo: H-diagonalisation-advanced
+    dir: student-resources/H-diagonalisation-advanced
+
+  - repo: MCCC-INTERFACE
+    dir: main-codes/MCCC-INTERFACE
+
+  - repo: MCCC-REWRITE
+    dir: main-codes/MCCC-REWRITE
+
+  - repo: MCCC-NUCLEAR
+    dir: main-codes/MCCC-NUCLEAR
+
+
+production:
+  - repo: MCCC-NUCLEAR
