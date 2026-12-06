@@ -71,21 +71,28 @@ if realpath --relative-to . . &>/dev/null; then
 elif grealpath --relative-to . . &>/dev/null; then
   realpath="$(which grealpath)"
 else
-  echo "OOPS! Sorry, this utility requires GNU realpath"
-  if [[ $(uname -s) == Darwin ]]; then
-    if which brew &>/dev/null; then
-      echo "      Consider running <brew install coreutils>"
-    else
-      echo "      Consider installing Homebrew: "
-      echo '        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)'
-      echo "      and running <brew install coreutils>"
+ 
+  #I previously had a feature that required this that is no longer needed.
+  #If realpath --relative-to is required again in the future then set the below to "true"
+  req_realpath_rel_to=false
+
+  if [[ ${req_realpath_rel_to} == true ]]; then
+    echo "OOPS! Sorry, this utility requires GNU realpath"
+    if [[ $(uname -s) == Darwin ]]; then
+      if which brew &>/dev/null; then
+        echo "      Consider running <brew install coreutils>"
+      else
+        echo "      Consider installing Homebrew: "
+        echo '        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)'
+        echo "      and running <brew install coreutils>"
+      fi
     fi
   fi
 fi
 
 sync_script_path=$(dirname $(readlink -f $0))
 
-SRCDIR="${sync_script_path}/.apg-git-src"
+SRCDIR="${sync_script_path}/src"
 MAIN="${SRCDIR}/main.bash"
 
 if [[ ! -f ${MAIN} ]]; then

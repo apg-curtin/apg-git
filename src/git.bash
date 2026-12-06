@@ -60,10 +60,6 @@ update_repo() {
 
   mkdir -p ${dir}
 
-  if ! git check-ignore ${dir} &>/dev/null; then
-    echo ${dir} >> .git/info/exclude 
-  fi
- 
   {
     if ls ${dir}/.git &>/dev/null; then #Already a git repo
       local remote=$(git -C ${dir} remote)
@@ -164,26 +160,40 @@ update_repo() {
 }
 
 fetch_self_updates() {
-  local -n _p=${1}
-  git -C ${rootdir} fetch &>/dev/null &
-  _p=$!
+  local _self_git_dir=${1}
+  local -n _p=${2}
+
+  if [[ -d ${_self_git_dir}/.git ]]; then
+    git -C ${_self_git_dir} fetch &>/dev/null &
+    _p=$!
+  else
+    p='NULL'
+  fi
 }
 
 check_self_updates() {
+  local _self_git_dir=${1}
+  local _p=${2}
 
-  local _p=${1}
+  [[ ${_p} == 'NULL' ]] && return 0
+
   wait $_p
 
-  local commits_behind=$(git -C ${rootdir} rev-list --count HEAD..@{u})
+  [[ -d ${_self_git_dir}/.git ]] || return 0
+
+  local commits_behind=$(git -C ${_self_git_dir} rev-list --count HEAD..@{u})
 
   if [[ ${commits_behind} -ne 0 ]]; then
     echo -e "${space}${PURPLE}Psst!${NC} There are upstream commits to the APG GIT utility."
-    echo -e "${space}Press [y/Y] to pull them, or any other key to continue.${NC}"
+    echo -e "${space}I've already fetched the updates, would you like me to merge them?"
+    echo -e "${space}To disable this feature, run me again with the 'config' command-line option"
+    echo
+    echo -e "${space}Press [y/Y] to merge the updates, or any other key to continue.${NC}"
     local key
     read -rsn1 key
 
     if [[ ${key} == y || ${key} == Y ]]; then
-      git merge &>/dev/null &
+      git -C ${_self_git_dir} merge &>/dev/null &
       local p=$1
       loading_bar $p
       echo -e "${sspace}${GREEN}Up to date!${NC}"

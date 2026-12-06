@@ -26,12 +26,6 @@ configure_manifest() {
     url_initialised=false
   fi
 
-  local local_store_rel=$(${realpath} --relative-to ${rootdir} ${_local_store})
-
-  if ! git check-ignore ${local_store_rel} &>/dev/null; then
-    echo ${local_store_rel} >> .git/info/exclude
-  fi
-
   if [[ ${url_initialised} == false && ${_req_init} == false ]]; then
     echo -e "${space}${YELLOW}Not yet initialised${NC}"
   elif [[ ${url_initialised} == false && ${_req_init} == true ]]; then 

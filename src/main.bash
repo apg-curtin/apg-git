@@ -6,6 +6,8 @@ shift 1
 #-=-= GLOBAL VARIABLE DECLARATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 declare -r SRCDIR="$(dirname $(readlink -f $0))"
 
+declare -r SELF_GIT_DIR="$(dirname ${SRCDIR})"
+
 declare -r space="  "
 declare -r sspace="${space}${space}"
 declare -r ssspace="${space}${sspace}"
@@ -56,10 +58,15 @@ source_dependencies() {
 
 #-=-= MAIN SCRIPT STARTS HERE -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+if git status &>/dev/null; then
+  echo -e "${space}${RED}ERROR: ${NC}The current directory is a git repo (or is a subdir of a git repo)."
+  echo -e "${space}       Please run me somewhere else!"
+  exit 1
+fi
+
 declare -r local_store_name='.apg-git-local-store'
 
 dir=$(dirname ${rootdir})
-local_store_found=false
 while [[ "${dir}" != "/" ]]
 do
   target=${dir}/${local_store_name}
@@ -70,6 +77,11 @@ do
   fi
   dir=$(dirname ${dir})
 done
+
+if ! curl -I https://github.com &>/dev/null; then
+  echo -e "${space}${RED}ERROR: ${NC}Cannot connect to github."
+  exit 1
+fi
 
 declare -r local_store="${rootdir}/.apg-git-local-store"
 mkdir -p ${local_store}
@@ -95,7 +107,7 @@ options[check_self_updates]=true
 configure_apg_git ${req_config} options || close
 
 declare pid_fetch
-[[ ${options[check_self_updates]} == true ]] && fetch_self_updates pid_fetch
+[[ ${options[check_self_updates]} == true ]] && fetch_self_updates ${SELF_GIT_DIR} pid_fetch
 
 declare manifest_file=''
 declare manifest_online=''
@@ -115,6 +127,6 @@ do
 done
 
 
-[[ ${options[check_self_updates]} == true ]] && check_self_updates
+[[ ${options[check_self_updates]} == true ]] && check_self_updates ${SELF_GIT_DIR}
 
 close 

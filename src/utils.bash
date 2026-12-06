@@ -39,10 +39,13 @@ loading_bar() {
   local _p=${1}
 
   echo -n "${GREEN}"
+  t=0.1
   while kill -0 $p &>/dev/null
   do
-    sleep 0.1
+    sleep ${t}
+    t=$(echo ${t} | awk '{print $1*1.1}')
     echo -n '█'
+    #echo ${t}
   done
   echo -n -e "${CL}${NC}"
 
