@@ -96,22 +96,30 @@ startup
 
 [[ -f ${yaml} && -x ${yaml} ]] || install_yaml ${yaml} || close
 
+
 declare req_init=false
 declare swap_manifest=false
 declare req_config=false
-
 process_cli_options req_init swap_manifest req_config $0 $@ || close
 
 declare -A options
+#Defaults:
 options[check_self_updates]=true
-configure_apg_git ${req_config} options || close
+options[check_manifest_updates]=true
+#From command line:
+options[init]=${req_init}
+options[swap_manifest]=${swap_manifest}
+options[config]=${req_config}
+
+#Read/modify config file:
+configure_apg_git ${config_file} ${yaml} options || close
 
 declare pid_fetch
 [[ ${options[check_self_updates]} == true ]] && fetch_self_updates ${SELF_GIT_DIR} pid_fetch
 
 declare manifest_file=''
 declare manifest_online=''
-configure_manifest ${yaml} ${config_file} ${local_store} ${req_init} ${swap_manifest} manifest_file manifest_file_online || close
+configure_manifest ${yaml} ${config_file} ${local_store} options manifest_file manifest_file_online || close
 
 declare -A repo_dirs
 declare -A repo_urls

@@ -5,17 +5,19 @@ configure_manifest() {
   local _yaml=${1}
   local _config_file=${2}
   local _local_store=${3}
-  local _req_init=${4}
-  local _swap_manifest=${5}
-
-  local -n _manifest_file=${6}
-  local -n _manifest_file_online=${7}
+  
+  local -n _options=${4}
+  local -n _manifest_file=${5}
+  local -n _manifest_file_online=${6}
     
   local -r manifest_repo="${_local_store%/}/manifest_repo"
 
   local url_initialised=true
 
   local did_init=false
+
+  local _req_init=${options[init]}
+  local _swap_manifest=${options[swap_manifest]}
 
   if [[ -f ${_config_file} ]]; then
     if [[ $(${_yaml} '.manifest | has("url")' ${_config_file}) == false ]]; then
@@ -105,29 +107,31 @@ configure_manifest() {
     echo -e "${ssspace}${GREEN}Done!${NC}"
     echo
   else
-    echo -e "${space}Checking for upstream commits to the manifest${NC}"
-    echo -n "${space}"
-    git -C ${manifest_repo} fetch &>/dev/null &
-    p=$!
-    loading_bar $p
+    if [[ ${_options[check_manifest_updates]} == true ]]; then
+      echo -e "${space}Checking for upstream commits to the manifest${NC}"
+      echo -n "${space}"
+      git -C ${manifest_repo} fetch &>/dev/null &
+      p=$!
+      loading_bar $p
 
-    local commits_behind=$(git -C ${manifest_repo} rev-list --count HEAD..@{u})
+      local commits_behind=$(git -C ${manifest_repo} rev-list --count HEAD..@{u})
 
-    if [[ ${commits_behind} -ne 0 ]]; then
-    
-      echo -e "${space}${YELLOW}There are upstream commits to your manifest.${NC}"
-      echo -e "${space}Press [y/Y] to pull them, or any other key to continue.${NC}"
-      local key
-      read -rsn1 key
+      if [[ ${commits_behind} -ne 0 ]]; then
+      
+        echo -e "${space}${YELLOW}There are upstream commits to your manifest.${NC}"
+        echo -e "${space}Press [y/Y] to pull them, or any other key to continue.${NC}"
+        local key
+        read -rsn1 key
 
-      if [[ ${key} == y || ${key} == Y ]]; then
-        echo -n "${space}"
-        git -C ${manifest_repo} merge &>/dev/null &
-        local p=$!
-        loading_bar $p
+        if [[ ${key} == y || ${key} == Y ]]; then
+          echo -n "${space}"
+          git -C ${manifest_repo} merge &>/dev/null &
+          local p=$!
+          loading_bar $p
+        fi
       fi
+      echo -e "${sspace}${GREEN}Up to date!${NC}"
     fi
-    echo -e "${sspace}${GREEN}Up to date!${NC}"
   fi
 
   #Now we are assured to have the manifest repo present
@@ -210,14 +214,76 @@ configure_manifest() {
   return 0
 }
 
-configure_apg_git() {
-  local _req_config=${1}
-  local -n _options=${2}
+read_option() {
+
+  local -n _result=${1}
+ 
+  if [[ ${_result} == true ]]; then
+    echo -e -n "${space}   [Current: ${GREEN}TRUE${NC}]"
+  else
+    echo -e -n "${space}   [Current: ${RED}FALSE${NC}]"
+  fi
+ 
+  _result=NULL
+
+  while [[ ${_result} == NULL ]]
+  do
+    read -rsn1 key
+    if [[ ${key} == y || ${key} == Y ]]; then
+      _result=true
+    elif [[ ${key} == n || ${key} == N ]]; then
+      _result=false
+    fi
+  done
   
-  if [[ ${_req_config} == true ]]; then
-    echo "Configured"
+  if [[ ${_result} == true ]]; then
+    echo -e "${CL}${space}   [Current: ${GREEN}TRUE${NC}]"
+  else
+    echo -e "${CL}${space}   [Current: ${RED}FALSE${NC}]"
+  fi
+
+  sleep 0.5
+
+}
+
+configure_apg_git() {
+  local _config_file=${1}
+  local _yaml=${2}
+  local -n _options=${3}
+  
+  for option in 'check_self_updates' 'check_manifest_updates'
+  do
+
+    if [[ $(${_yaml} '.config | has("'${option}'")' ${_config_file}) == true ]]; then
+      _options[${option}]=$(${_yaml} '.config.'${option} ${_config_file})
+    fi
+
+  done
+
+  if [[ ${options[config]} == true ]]; then
+    
+    echo -e "${space}${YELLOW}[ CONFIGURING OPTIONS ]${NC}"
+    
+    echo
+    echo -e "${space}1. Check for manifest updates each time? [y/n]"
+    read_option options[check_manifest_updates]
+    
+    echo
+    echo -e "${space}2. Check for updates of this utility each time? [y/n]"
+    read_option options[check_self_updates]
+
+  fi
+  
+  for option in 'check_self_updates' 'check_manifest_updates'
+  do
+    ${_yaml} '.config.'${option}'='${_options[${option}]} -i ${_config_file}
+  done
+
+  if [[ ${options[config]} == true ]]; then
+    echo
+    echo -e "${space}${YELLOW}[ CONFIG COMPLETE; EXITING ]${NC}"
     return 1
   fi
 
-
+  return 0
 }

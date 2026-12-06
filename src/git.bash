@@ -196,7 +196,11 @@ check_self_updates() {
       git -C ${_self_git_dir} merge &>/dev/null &
       local p=$1
       loading_bar $p
-      echo -e "${sspace}${GREEN}Up to date!${NC}"
+      if ! wait $p &>/dev/null; then
+        echo -e "${sspace}${RED}FAILED :( ${NC}You might need to investigate..."
+      else
+        echo -e "${sspace}${GREEN}Up to date!${NC}"
+      fi
     fi
 
   fi
