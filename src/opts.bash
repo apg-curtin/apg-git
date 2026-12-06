@@ -4,9 +4,11 @@ process_cli_options() {
   local -n _req_init=${1}
   local -n _swap_manifest=${2}
   local -n _config_apg_git=${3}
-  local scriptname=${4##*/}
+  local _src_dir=${4}
+  local _yaml=${5}
+  local scriptname=${6##*/}
 
-  shift 4
+  shift 6
 
   local valid=true
 
@@ -52,9 +54,19 @@ process_cli_options() {
     echo -e "${sspace}${GREEN}${scriptname} init   ${NC}: Initialise (or re-initialise) the directory."
     echo -e "${sspace}${GREEN}${scriptname} swap   ${NC}: Swap to a different manifest."
     echo -e "${sspace}${GREEN}${scriptname} config ${NC}: Configure options for the user experience."
+    if [[ ${valid} == true ]]; then
+      echo
+      echo -e "${sspace}When initialising, the util will ask you to provide a URL to a git repository"
+      echo -e "${sspace}containing one of more manifest files. These are YAML files specifying the git"
+      echo -e "${sspace}repos to sync and the directories to put them in." 
+      if [[  -f ${_src_dir}/sample_manifest.yaml ]]; then
+        echo
+        echo -e "${GREEN}${sspace}Example manifest file:${NC}"
+        ${_yaml} -C ${_src_dir}/sample_manifest.yaml | sed "s/^/${ssspace}/"
+      fi
+    fi
     return 1
   fi
-
 
   return 0
 }

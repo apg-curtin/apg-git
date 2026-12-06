@@ -100,7 +100,7 @@ startup
 declare req_init=false
 declare swap_manifest=false
 declare req_config=false
-process_cli_options req_init swap_manifest req_config $0 $@ || close
+process_cli_options req_init swap_manifest req_config ${SRCDIR} ${yaml} $0 $@ || close
 
 declare -A options
 #Defaults:
