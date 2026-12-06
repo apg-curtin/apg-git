@@ -138,7 +138,6 @@ configure_manifest() {
   #The manifest file may or may not be chosen already at this point
 
   if [[ ${_swap_manifest} == true ]]; then
-    did_init=true
     ${_yaml} 'del(.manifest.file)' -i ${_config_file}
     echo
     echo -e "${space}${YELLOW}Swapping manifest${NC}"
@@ -203,7 +202,7 @@ configure_manifest() {
   manifest_file_online="${temp}/${YELLOW}[${_manifest_file##*/}]${NC}"
 
   echo
-  if [[ ${did_init} == true ]]; then
+  if [[ ${did_init} == true && ${_swap_manifest} == false ]]; then
     echo -e "${space}${GREEN}Initialisation completed${NC}"
     echo
   fi
