@@ -78,7 +78,8 @@ declare -A options
 options[check_self_updates]=true
 configure_apg_git ${req_config} options || close
 
-[[ ${options[check_self_updates]} == true ]] && fetch_self_updates
+declare pid_fetch
+[[ ${options[check_self_updates]} == true ]] && fetch_self_updates pid_fetch
 
 declare manifest_file=''
 declare manifest_online=''

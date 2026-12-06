@@ -164,11 +164,17 @@ update_repo() {
 }
 
 fetch_self_updates() {
-  git fetch &
+  local -n _p=${1}
+  git -C ${rootdir} fetch &>/dev/null &
+  _p=$!
 }
 
 check_self_updates() {
-  local commits_behind=$(git -C ${manifest_repo} rev-list --count HEAD..@{u})
+
+  local _p=${1}
+  wait $_p
+
+  local commits_behind=$(git -C ${rootdir} rev-list --count HEAD..@{u})
 
   if [[ ${commits_behind} -ne 0 ]]; then
     echo -e "${space}${PURPLE}Psst!${NC} There are upstream commits to the APG GIT utility."
