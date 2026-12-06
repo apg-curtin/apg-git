@@ -1,0 +1,15 @@
+#Settings common to all repos
+common:
+  #Common fetch URL. Will be overridden by any URLs specified for a particular repo
+  fetch: ssh://git@github.com/my_org_or_username
+
+#The manifest
+manifest:
+
+  #Each item is a different repo
+  - repo: my_repo #I.e. there should be a repo at [fetch]/[repo] 
+    dir: dir/to/place/repo/in #repo clones directly to this path (not as a subdir) 
+  
+  - repo: my_repo2 
+    dir: dir/to/place/repo2/in #All dirs must be unique
+    fetch: ssh://git@github.com/some_other_org
