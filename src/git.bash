@@ -194,7 +194,7 @@ check_self_updates() {
 
     if [[ ${key} == y || ${key} == Y ]]; then
       git -C ${_self_git_dir} merge &>/dev/null &
-      local p=$1
+      local p=$!
       loading_bar $p
       if ! wait $p &>/dev/null; then
         echo -e "${sspace}${RED}FAILED :( ${NC}You might need to investigate..."
