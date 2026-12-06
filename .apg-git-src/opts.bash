@@ -1,6 +1,6 @@
 #!/bin/bash
   
-process_options() {
+process_cli_options() {
   local -n _req_init=${1}
   local -n _swap_manifest=${2}
   local -n _config_apg_git=${3}

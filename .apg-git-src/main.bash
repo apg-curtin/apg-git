@@ -1,0 +1,120 @@
+#!/bin/bash
+
+declare -r realpath=${1}
+shift 1
+
+#-=-= GLOBAL VARIABLE DECLARATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+declare -r SRCDIR="$(dirname $(readlink -f $0))"
+
+declare -r space="  "
+declare -r sspace="${space}${space}"
+declare -r ssspace="${space}${sspace}"
+
+declare -r rootdir="${PWD}"
+
+#Terminal escape character
+declare -r ESC=$( printf "\033")
+
+#Clear the line and move cursor back to beginning of line
+declare -r CL="\r${ESC}[2K"
+
+# Terminal escape codes to generate coloured text  
+declare -r NC="${ESC}[0m" # No Color
+declare -r NH="${ESC}[7;37m" # No Highlighting
+
+declare -r with_colours=true
+
+if [[ ${with_colours} == true ]]; then
+  declare -r RED="${ESC}[1;31m"
+  declare -r YELLOW="${ESC}[1;33m"
+  declare -r GREEN="${ESC}[1;32m"
+  declare -r BLUE="${ESC}[1;34m"
+  declare -r PURPLE="${ESC}[1;35m"
+  declare -r HLGREEN="$ESC[7;32m"
+  declare -r HLPURPLE="$ESC[7;35m"
+else
+  declare -r RED=${NC}
+  declare -r YELLOW=${NC}
+  declare -r GREEN=${NC}
+  declare -r BLUE=${NC}
+  declare -r PURPLE=${NC}
+  declare -r HLGREEN=${NH}
+  declare -r HLPURPLE=${NH}
+fi
+  
+source_dependencies() {
+  local error=false
+  local sources_dir=$1
+  shift 1
+  for dependency 
+  do
+    source ${sources_dir}/${dependency}  || { echo -e "${RED}Error${NC}: cannot source required script file ${sources_dir}/${YELLOW}${dependency}${NC}"; error=true; }
+  done
+  [[ ${error} == true ]] && return 1
+  return 0
+}
+
+#-=-= MAIN SCRIPT STARTS HERE -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+declare -r local_store_name='.apg-git-local-store'
+
+dir=$(dirname ${rootdir})
+local_store_found=false
+while [[ "${dir}" != "/" ]]
+do
+  target=${dir}/${local_store_name}
+  if [[ -d ${target} ]]; then
+    echo -e "${space}${RED}ERROR: ${NC}The current directory is a subdir of an existing APG-GIT directory"
+    echo -e "${space}       Existing: ${dir}"
+    exit 1
+  fi
+  dir=$(dirname ${dir})
+done
+
+declare -r local_store="${rootdir}/.apg-git-local-store"
+mkdir -p ${local_store}
+
+declare -r config_file="${local_store}/.config.yaml"
+
+declare -r yaml="${local_store}/yq"
+
+source_dependencies ${SRCDIR} 'utils.bash' 'opts.bash' 'yaml.bash' 'config.bash' 'git.bash' || exit 1
+
+startup
+
+[[ -f ${yaml} && -x ${yaml} ]] || install_yaml ${yaml} || close
+
+declare req_init=false
+declare swap_manifest=false
+declare req_config=false
+
+process_cli_options req_init swap_manifest req_config $0 $@ || close
+
+declare -A options
+options[check_self_updates]=true
+configure_apg_git ${req_config} options || close
+
+declare pid_fetch
+[[ ${options[check_self_updates]} == true ]] && fetch_self_updates pid_fetch
+
+declare manifest_file=''
+declare manifest_online=''
+configure_manifest ${yaml} ${config_file} ${local_store} ${req_init} ${swap_manifest} manifest_file manifest_file_online || close
+
+declare -A repo_dirs
+declare -A repo_urls
+process_manifest ${yaml} ${SRCDIR} ${manifest_file} ${manifest_file_online} repo_dirs repo_urls || close 
+
+#Check all remotes are valid
+#check_remotes ${repo_urls[@]} || close !TODO taking a long time with many remotes?
+
+#Do the sync
+for repo in ${repos[@]}
+do
+  update_repo ${repo} ${repo_dirs[${repo}]} ${repo_urls[${repo}]}
+done
+
+
+[[ ${options[check_self_updates]} == true ]] && check_self_updates
+
+close 

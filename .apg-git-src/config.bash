@@ -15,6 +15,8 @@ configure_manifest() {
 
   local url_initialised=true
 
+  local did_init=false
+
   if [[ -f ${_config_file} ]]; then
     if [[ $(${_yaml} '.manifest | has("url")' ${_config_file}) == false ]]; then
       url_initialised=false
@@ -24,7 +26,7 @@ configure_manifest() {
     url_initialised=false
   fi
 
-  local local_store_rel=$(realpath --relative-to ${rootdir} ${_local_store})
+  local local_store_rel=$(${realpath} --relative-to ${rootdir} ${_local_store})
 
   if ! git check-ignore ${local_store_rel} &>/dev/null; then
     echo ${local_store_rel} >> .git/info/exclude
@@ -42,6 +44,13 @@ configure_manifest() {
 
   if [[ ${url_initialised} == false || ${_req_init} == true ]]; then
 
+    did_init=true
+
+    if [[ ${_swap_manifest} == true ]]; then
+      echo -e "${space}${RED}ERROR: ${NC}You requested to swap manifests before initialisation"
+      return 1
+    fi
+
     echo -e "${sspace}Enter the URL of the git repo containing your manifest file:"
     local url=''
     local valid=false
@@ -55,14 +64,19 @@ configure_manifest() {
       valid=true
       if [[ ! -z ${url} ]]; then
         if [[ ${url} != 'git@github.com:'?* ]]; then
-          echo -e "${space}    ${RED}Invalid URL ${NC}- it should begin with 'git@github.com:'"
+          echo -e "${ssspace}${RED}Invalid URL ${NC}- it should begin with 'git@github.com:'"
           valid=false
         else
-          git ls-remote ${url} &>/dev/null
-          if [[ $? -ne 0 ]]; then
-            echo -e "${space}    ${RED}Invalid URL or broken connection${NC} - cannot find ${YELLOW}${url}${NC}"
+          echo -e "${ssspace}Validating URL" 
+          git ls-remote ${url} &>/dev/null &
+          p=$!
+          echo -n "${ssspace}"
+          loading_bar $p
+          if ! wait $p; then
+            echo -e "${ssspace}${RED}Invalid URL or broken connection${NC} - cannot find ${YELLOW}${url}${NC}"
             valid=false
           fi
+          echo -e "${ssspace}${GREEN}Valid!${NC}"
         fi
       fi
     done
@@ -82,48 +96,53 @@ configure_manifest() {
 
   if [[ ! -d ${manifest_repo} ]]; then
     url=$(${_yaml} '.manifest.url' ${_config_file})
+    
+    did_init=true
    
-    git clone ${url} ${manifest_repo} &>/dev/null
-    if [[ $? -ne 0 ]]; then
-      echo
+    echo -e "${ssspace}Cloning manifest repo" 
+    git clone ${url} ${manifest_repo} &>/dev/null &
+    p=$!
+    echo -n "${ssspace}"
+    loading_bar $p
+    if ! wait $p; then
       echo -e "${space}${RED}ERROR: failed to clone manifest repo:${NC}"
       echo -e "${space}${url} -> ${manifest_repo}"
-      return 1
     fi
+    echo -e "${ssspace}${GREEN}Done!${NC}"
     echo
+  else
+    echo -e "${space}Checking for upstream commits to the manifest${NC}"
+    echo -n "${space}"
+    git -C ${manifest_repo} fetch &>/dev/null &
+    p=$!
+    loading_bar $p
+
+    local commits_behind=$(git -C ${manifest_repo} rev-list --count HEAD..@{u})
+
+    if [[ ${commits_behind} -ne 0 ]]; then
+    
+      echo -e "${space}${YELLOW}There are upstream commits to your manifest.${NC}"
+      echo -e "${space}Press [y/Y] to pull them, or any other key to continue.${NC}"
+      local key
+      read -rsn1 key
+
+      if [[ ${key} == y || ${key} == Y ]]; then
+        echo -n "${space}"
+        git -C ${manifest_repo} merge &>/dev/null &
+        local p=$!
+        loading_bar $p
+      fi
+    fi
+    echo -e "${sspace}${GREEN}Up to date!${NC}"
   fi
-   
+
   #Now we are assured to have the manifest repo present
   #The manifest file may or may not be chosen already at this point
 
-  echo -e "${space}Checking for upstream commits to the manifest${NC}"
-  echo -n "${space}"
-  git -C ${manifest_repo} fetch &>/dev/null &
-  p=$!
-  loading_bar $p
-
-  local commits_behind=$(git -C ${manifest_repo} rev-list --count HEAD..@{u})
-
-  if [[ ${commits_behind} -ne 0 ]]; then
-  
-    echo -e "${space}${YELLOW}There are upstream commits to your manifest.${NC}"
-    echo -e "${space}Press [y/Y] to pull them, or any other key to continue.${NC}"
-    local key
-    read -rsn1 key
-
-    if [[ ${key} == y || ${key} == Y ]]; then
-      echo -n "${space}"
-      git -C ${manifest_repo} merge &>/dev/null &
-      local p=$!
-      loading_bar $p
-    fi
-  fi
-  echo -e "${sspace}${GREEN}Up to date!${NC}"
-  echo
-
-
   if [[ ${_swap_manifest} == true ]]; then
+    did_init=true
     ${_yaml} 'del(.manifest.file)' -i ${_config_file}
+    echo
     echo -e "${space}${YELLOW}Swapping manifest${NC}"
     echo -e "${sspace}For safety, this operation will ${RED}not${NC} delete any existing repositories."
     echo
@@ -136,6 +155,8 @@ configure_manifest() {
   fi
   
   if [[ ${manifest_file_initialised} == false ]]; then
+    
+    did_init=true
 
     local files=( $(ls ${manifest_repo}/*.yaml 2>/dev/null) )
     local nfiles=${#files[@]}
@@ -167,7 +188,6 @@ configure_manifest() {
         valid=true
         [[ ${i} -lt 1 || ${i} -gt ${nfiles} ]] && valid=false
       done
-      echo
 
       _manifest_file=${files[$((${i}-1))]}
 
@@ -183,6 +203,15 @@ configure_manifest() {
   temp=${temp%/}
   temp=${temp%.git}
   manifest_file_online="${temp}/${YELLOW}[${_manifest_file##*/}]${NC}"
+
+  echo
+  if [[ ${did_init} == true ]]; then
+    echo -e "${space}${GREEN}Initialisation completed${NC}"
+    echo
+  fi
+
+  echo -e "${space}Manifest ${YELLOW}[ ${_manifest_file##*/} ]${NC}"
+  echo
 
   return 0
 }

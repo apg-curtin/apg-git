@@ -46,7 +46,7 @@ update_repo() {
   local fetch_url=${url#*@}
   fetch_url=${fetch_url%.git}
 
-  realdir="$(realpath -m ${dir})"
+  realdir="$(${realpath} -m ${dir})"
 
   if [[ "${realdir}" != "${PWD}" && "${realdir}" != "${PWD}/"* ]]; then
     echo -e "${sspace}${RED}ERROR: directory ${NC}[${realdir}] ${RED}for repo ${NC}${repo} ${RED}is above the current directory.${NC}"

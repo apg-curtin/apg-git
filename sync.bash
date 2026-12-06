@@ -1,104 +1,97 @@
-#!/bin/bash
+#!/bin/bash -l
 
-#-=-= GLOBAL VARIABLE DECLARATIONS =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-declare -r space="  "
-declare -r sspace="${space}${space}"
-declare -r ssspace="${space}${sspace}"
+#This file only checks for dependencies and then calls the main.bash script
 
-declare -r rootdir="${PWD}"
-
-#Terminal escape character
-declare -r ESC=$( printf "\033")
-
-#Clear the line and move cursor back to beginning of line
-declare -r CL="\r${ESC}[2K"
-
-# Terminal escape codes to generate coloured text  
-declare -r NC="${ESC}[0m" # No Color
-declare -r NH="${ESC}[7;37m" # No Highlighting
-
-declare -r with_colours=true
-
-if [[ ${with_colours} == true ]]; then
-  declare -r RED="${ESC}[1;31m"
-  declare -r YELLOW="${ESC}[1;33m"
-  declare -r GREEN="${ESC}[1;32m"
-  declare -r BLUE="${ESC}[1;34m"
-  declare -r PURPLE="${ESC}[1;35m"
-  declare -r HLGREEN="$ESC[7;32m"
-  declare -r HLPURPLE="$ESC[7;35m"
-else
-  declare -r RED=${NC}
-  declare -r YELLOW=${NC}
-  declare -r GREEN=${NC}
-  declare -r BLUE=${NC}
-  declare -r PURPLE=${NC}
-  declare -r HLGREEN=${NH}
-  declare -r HLPURPLE=${NH}
+#First check current bash version
+if [[ -z ${BASH} ]]; then
+  echo "OOPS! This script needs to be executed by bash"
+  exit 1
 fi
-  
-source_dependencies() {
-  local error=false
-  local sources_dir=$1
-  shift 1
-  for dependency 
-  do
-    source ${sources_dir}/${dependency}  || { echo -e "${RED}Error${NC}: cannot source required script file ${sources_dir}/${YELLOW}${dependency}${NC}"; error=true; }
-  done
-  [[ ${error} == true ]] && return 1
-  return 0
-}
 
-#-=-= MAIN SCRIPT STARTS HERE -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
- 
-declare -r apg_git="${PWD}/.apg-git"
-mkdir -p ${apg_git}
+if [[ -z ${BASH_VERSINFO} ]]; then
+  echo "OOPS! Couldn't determine bash version"
+  exit 1
+fi
 
-declare -r local_store="${apg_git}/.local"
-mkdir -p ${local_store}
+req_major_version=4
+req_minor_version=3
 
-declare -r config_file="${local_store}/.config.yaml"
+major_version=${BASH_VERSINFO[0]}
+minor_version=${BASH_VERSINFO[1]}
 
-declare -r yaml="${local_store}/yq"
+declare bash_exe
+declare realpath_exe
 
-source_dependencies ${apg_git} 'utils.bash' 'opts.bash' 'yaml.bash' 'config.bash' 'git.bash' || exit 1
+if [[ ${major_version} -gt ${req_major_version} || ${major_version} -eq ${req_major_version} && ${minor_version} -ge ${req_minor_version} ]]; then
+  bash=${BASH} #Path to binary for current shell
+elif which brew &>/dev/null; then
+  #Homebrew exists
 
-startup
+  BREWBASH="$(brew --prefix)/bin/bash"
+  if which ${BREWBASH} &>/dev/null; then
+    BREWBASH_VERSINFO=( $( $(brew --prefix)/bin/bash --norc --noprofile -c 'echo ${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}') )
 
-[[ -f ${yaml} && -x ${yaml} ]] || install_yaml ${yaml} || close
+    brew_major_version=${BREWBASH_VERSINFO[0]}
+    brew_minor_version=${BREWBASH_VERSINFO[1]}
 
-declare req_init=false
-declare swap_manifest=false
-declare req_config=false
+    if [[ ${brew_major_version} -gt ${req_major_version} || ${brew_major_version} -eq ${req_major_version} && ${brew_minor_version} -ge ${req_minor_version} ]]; then
+      bash=${BREWBASH} #Path to binary for current shell
+    else
+      echo "OOPS! Sorry, this utility requires bash v${req_major_version}.${req_minor_version} or higher"
+      echo "      Default bash: ${BASH} v${major_version}.${minor_version}"
+      echo "      I also found: ${BREWBASH} v${brew_major_version}.${brew_minor_version}"
+      echo "      Consider running <brew upgrade bash>"
+      exit 1
+    fi
+  else
+    #Here, we have homebrew but not brew bash
+    echo "OOPS! Sorry, this utility requires bash v${req_major_version}.${req_minor_version} or higher"
+    echo "      Default bash: ${BASH} v${major_version}.${minor_version}"
+    echo "      I found homebrew on your system."
+    echo "      Consider running <brew install bash>"
+    exit 1
+  fi
 
-process_options req_init swap_manifest req_config $0 $@ || close
+else
+  echo "OOPS! Sorry, this utility requires bash v${req_major_version}.${req_minor_version} or higher"
+  echo "      You are stuck in the past with version ${major_version}.${minor_version}"
+  echo "      Please update bash and try again."
+  if [[ $(uname -s) == Darwin ]]; then
+    #Here, we are on Mac but homebrew is not installed
+    echo 
+    echo "      Consider installing Homebrew: "
+    echo '        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)'
+    echo "      and running <brew install bash>"
+  fi
+  exit 1
+fi
 
+if realpath --relative-to . . &>/dev/null; then
+  realpath="$(which realpath)"
+elif grealpath --relative-to . . &>/dev/null; then
+  realpath="$(which grealpath)"
+else
+  echo "OOPS! Sorry, this utility requires GNU realpath"
+  if [[ $(uname -s) == Darwin ]]; then
+    if which brew &>/dev/null; then
+      echo "      Consider running <brew install coreutils>"
+    else
+      echo "      Consider installing Homebrew: "
+      echo '        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)'
+      echo "      and running <brew install coreutils>"
+    fi
+  fi
+fi
 
-declare -A options
-options[check_self_updates]=true
-configure_apg_git ${req_config} options || close
+sync_script_path=$(dirname $(readlink -f $0))
 
-declare pid_fetch
-[[ ${options[check_self_updates]} == true ]] && fetch_self_updates pid_fetch
+SRCDIR="${sync_script_path}/.apg-git-src"
+MAIN="${SRCDIR}/main.bash"
 
-declare manifest_file=''
-declare manifest_online=''
-configure_manifest ${yaml} ${config_file} ${local_store} ${req_init} ${swap_manifest} manifest_file manifest_file_online || close
+if [[ ! -f ${MAIN} ]]; then
+  echo "ERROR: Missing ${MAIN}."
+  echo "       Try reinstalling."
+  exit 1
+fi
 
-declare -A repo_dirs
-declare -A repo_urls
-process_manifest ${yaml} ${apg_git} ${manifest_file} ${manifest_file_online} repo_dirs repo_urls || close 
-
-#Check all remotes are valid
-#check_remotes ${repo_urls[@]} || close !TODO taking a long time with many remotes?
-
-#Do the sync
-for repo in ${repos[@]}
-do
-  update_repo ${repo} ${repo_dirs[${repo}]} ${repo_urls[${repo}]}
-done
-
-
-[[ ${options[check_self_updates]} == true ]] && check_self_updates
-
-close 
+${bash} ${MAIN} ${realpath} $@

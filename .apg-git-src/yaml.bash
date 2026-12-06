@@ -9,7 +9,7 @@ install_yaml() {
       os='linux'
       ;;
     Darwin)
-      is='darwin'
+      os='darwin'
       ;;
     *)
       echo -e "${space}${RED}ERROR: Invalid OS ${YELLOW}$(uname -s)${NC}" >&2
@@ -31,14 +31,31 @@ install_yaml() {
   esac
   
   yd_url="https://github.com/mikefarah/yq/releases/latest/download/yq_${os}_${arch}"
-  
-  wget ${yd_url} -O ${_yaml} &>/dev/null
+ 
+  echo -e "${space}Installing yq (YAML parser)"
+  if which wget &>/dev/null; then
+    echo -n "${space}"
+    wget ${yd_url} -O ${_yaml} &>/dev/null &
+    local p=$!
+    loading_bar $p
+  elif which curl &>/dev/null; then
+    echo -n "${space}"
+    curl -L ${yd_url} -o ${_yaml} &>/dev/null &
+    local p=$!
+    loading_bar $p
+  else
+    echo -e "${space}${RED}ERROR: yq installation failed${NC}" >&2
+    echo -e "${sspace} Could not find either wget or curl" >&2
+    return 1
+  fi
   if [[ ! -f ${_yaml} ]]; then
     echo -e "${space}${RED}ERROR: yq installation failed${NC}" >&2
     echo -e "${space}${yd_url}"
     return 1
   fi
   chmod +x ${_yaml}
+  echo -e "${space}${GREEN}Done!"
+  echo
 
   return 0
 
@@ -47,7 +64,7 @@ install_yaml() {
 
 process_manifest() {
   local _yaml=${1}
-  local _apg_git=${2}
+  local _src_dir=${2}
   local _manifest_file=${3}
   local _manifest_file_online=${4}
   local -n _repo_dirs=${5}
@@ -103,10 +120,10 @@ process_manifest() {
 
   done
 
-  if [[ ${valid_manifest} == false && -f ${apg_git}/sample_manifest.yaml ]]; then
+  if [[ ${valid_manifest} == false && -f ${_src_dir}/sample_manifest.yaml ]]; then
     echo
     echo -e "${GREEN}${space}Example manifest file:${NC}"
-    ${_yaml} -C ${apg_git}/sample_manifest.yaml | sed "s/^/${sspace}/"
+    ${_yaml} -C ${_src_dir}/sample_manifest.yaml | sed "s/^/${sspace}/"
     return 1
   fi
 
