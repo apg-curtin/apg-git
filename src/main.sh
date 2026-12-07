@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -u
+
 declare -r realpath=${1}
 shift 1
 
@@ -90,7 +92,7 @@ declare -r config_file="${local_store}/.config.yaml"
 
 declare -r yaml="${local_store}/yq"
 
-source_dependencies ${SRCDIR} 'utils.bash' 'opts.bash' 'yaml.bash' 'config.bash' 'git.bash' 'manifest.bash' 'menu.bash' || exit 1
+source_dependencies ${SRCDIR} 'utils.sh' 'opts.sh' 'yaml.sh' 'config.sh' 'git.sh' 'manifest.sh' 'menu.sh' || exit 1
 
 startup
 
@@ -134,6 +136,6 @@ do
 done
 
 
-[[ ${options[check_self_updates]} == true ]] && check_self_updates ${SELF_GIT_DIR}
+[[ ${options[check_self_updates]} == true ]] && check_self_updates ${SELF_GIT_DIR} ${pid_fetch}
 
 close 

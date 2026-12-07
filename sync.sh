@@ -1,6 +1,8 @@
 #!/bin/bash -l
 
-#This file only checks for dependencies and then calls the main.bash script
+#This file only checks for dependencies and then calls the main.sh script
+
+set -u
 
 #First check current bash version
 if [[ -z ${BASH} ]]; then
@@ -93,7 +95,7 @@ fi
 sync_script_path=$(dirname $(readlink -f $0))
 
 SRCDIR="${sync_script_path}/src"
-MAIN="${SRCDIR}/main.bash"
+MAIN="${SRCDIR}/main.sh"
 
 if [[ ! -f ${MAIN} ]]; then
   echo "ERROR: Missing ${MAIN}."
