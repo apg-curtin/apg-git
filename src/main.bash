@@ -90,12 +90,11 @@ declare -r config_file="${local_store}/.config.yaml"
 
 declare -r yaml="${local_store}/yq"
 
-source_dependencies ${SRCDIR} 'utils.bash' 'opts.bash' 'yaml.bash' 'config.bash' 'git.bash' || exit 1
+source_dependencies ${SRCDIR} 'utils.bash' 'opts.bash' 'yaml.bash' 'config.bash' 'git.bash' 'manifest.bash' 'menu.bash' || exit 1
 
 startup
 
 [[ -f ${yaml} && -x ${yaml} ]] || install_yaml ${yaml} || close
-
 
 declare req_init=false
 declare swap_manifest=false
