@@ -77,8 +77,17 @@ ohai "Enter install prefix, or press [enter] to use default prefix [${DEFAULT_PR
 read PREFIX
 [[ -z ${PREFIX} ]] && PREFIX=${DEFAULT_PREFIX}
 
+DEFAULT_LINK_PREFIX="${HOME}/bin"
+ohai "Enter prefix for symlink to apg-git, or press [enter] to use default prefix [${DEFAULT_LINK_PREFIX}]"
+read LINK_PREFIX
+[[ -z ${LINK_PREFIX} ]] && LINK_PREFIX=${DEFAULT_LINK_PREFIX}
+
 INSTALL="${PREFIX}/apg-git"
-ohai "Installing into [${INSTALL}]"
+LINK="${LINK_PREFIX}/apg-git"
+LINK_TARGET="${INSTALL}/apg-git"
+
+ohai "Installing into [${INSTALL} ]"
+ohai "Linking [${LINK} -> ${LINK_TARGET}]"
 
 GIT_REMOTE="git@github.com:tpg-curtin/apg-git.git"
 
@@ -101,9 +110,17 @@ else
   git clone ${GIT_REMOTE} ${INSTALL}
 fi
 
-[[ ! -d ${HOME}/bin ]] && mkdir ${HOME}/bin
+[[ ! -d ${LINK_PREFIX} ]] && mkdir ${LINK_PREFIX} 
+if [[ -L "${LINK}" ]]; then
+  if [[ ! -e "${LINK}" ]]; then
+    #symlink exists, target is missing. Just remove the link.
+    rm ${LINK}
+  else
+    abort "[${LINK} > $(readlink ${LINK})] already exists"
+  fi
+fi
 
-ln -s ${INSTALL}/sync.sh ${HOME}/bin/apg-git
+ln -s ${LINK_TARGET} ${LINK}
 
 yaml="${INSTALL}/yq"
 
@@ -111,7 +128,8 @@ if ! which yq; then
 
   yd_url="https://github.com/mikefarah/yq/releases/latest/download/yq_${os}_${arch}"
   
-  echo -e "Installing yq (YAML parser)"
+  echo
+  ohai "Installing yq (YAML parser)"
   if which wget &>/dev/null; then
     wget ${yd_url} -O ${yaml} 
   elif which curl &>/dev/null; then
@@ -123,6 +141,19 @@ if ! which yq; then
     abort "yq installation failed"
   fi
   chmod +x ${yaml}
+  echo 'yq' >> ${INSTALL}/.git/info/exclude
 
-  ln -s ${yaml} ${HOME}/bin/yq
+  YQ_LINK="${LINK_PREFIX}/yq"
+
+  if [[ -L "${YQ_LINK}" ]]; then
+    if [[ ! -e "${YQ_LINK}" ]]; then
+      #symlink exists, target is missing. Just remove the link.
+      rm ${YQ_LINK}
+    else
+      abort "[${YQ_LINK} > $(readlink ${YQ_LINK})] already exists"
+    fi
+  fi
+  
+  ohai "Linking [${YQ_LINK} -> ${yaml}]"
+  ln -s ${yaml} ${YQ_LINK} 
 fi
