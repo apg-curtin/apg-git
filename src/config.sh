@@ -55,6 +55,8 @@ configure_apg_git() {
   
   if [[ ${req_config} == true ]]; then
     
+    [[ ${_options[check_self_updates]} == true ]] && fetch_self_updates ${SELF_GIT_DIR} pid_fetch
+    
     echo -e "${space}${YELLOW}[ CONFIGURING OPTIONS ]${NC}"
     echo -e "${space}Press [${YELLOW}space${NC}] to toggle options ${GREEN}ON${NC}/${RED}OFF${NC}"
     echo -e "${space}Press [${GREEN}enter${NC}] to finalise options"
@@ -81,6 +83,9 @@ configure_apg_git() {
   if [[ ${req_config} == true ]]; then
     echo
     echo -e "${space}${YELLOW}[ CONFIG COMPLETE; EXITING ]${NC}"
+
+    [[ ${_options[check_self_updates]} == true ]] && check_self_updates ${SELF_GIT_DIR} ${pid_fetch}
+    
     return 1
   fi
 

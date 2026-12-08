@@ -98,9 +98,7 @@ if [[ -d ${INSTALL} ]]; then
   ohai "Updating..."
   git -C ${INSTALL} pull 
 else
-  
   git clone ${GIT_REMOTE} ${INSTALL}
-
 fi
 
 [[ ! -d ${HOME}/bin ]] && mkdir ${HOME}/bin
