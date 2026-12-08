@@ -8,3 +8,5 @@ Paste this into your terminal:
 ```
 
 Run `apg-git help` for usage.
+
+edit to trigger update
