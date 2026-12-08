@@ -107,13 +107,14 @@ declare -A options
 #Defaults:
 options[check_self_updates]=true
 options[check_manifest_updates]=true
+options[new_option]=false
+
+#Read/modify config file:
+configure_apg_git ${config_file} ${yaml} ${req_config} options || close
+
 #From command line:
 options[init]=${req_init}
 options[swap_manifest]=${swap_manifest}
-options[config]=${req_config}
-
-#Read/modify config file:
-configure_apg_git ${config_file} ${yaml} options || close
 
 declare pid_fetch
 [[ ${options[check_self_updates]} == true ]] && fetch_self_updates ${SELF_GIT_DIR} pid_fetch

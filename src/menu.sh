@@ -97,12 +97,12 @@ multiselect() {
     get_cursor_row()    { IFS=';' read -sdR -p $'\E[6n' ROW COL; echo ${ROW#*[}; }
 
     local return_value=$1
-    local -n options=$2
-    local -n defaults=$3
+    local -n _options=$2
+    local -n _defaults=$3
 
     local selected=()
-    for ((i=0; i<${#options[@]}; i++)); do
-        if [[ ${defaults[i]} = "true" ]]; then
+    for ((i=0; i<${#_options[@]}; i++)); do
+        if [[ ${_defaults[i]} = "true" ]]; then
             selected+=("true")
         else
             selected+=("false")
@@ -112,7 +112,7 @@ multiselect() {
 
     # determine current screen position for overwriting the options
     local lastrow=`get_cursor_row`
-    local startrow=$(($lastrow - ${#options[@]}))
+    local startrow=$(($lastrow - ${#_options[@]}))
 
     # ensure cursor and input echoing back on upon a ctrl+c during read -s
     trap "cursor_blink_on; stty echo; printf '\n'; exit" 2
@@ -134,17 +134,17 @@ multiselect() {
 
     toggle_option() {
         local option=$1
-        if [[ ${selected[option]} == true ]]; then
-            selected[option]=false
+        if [[ ${selected[$option]} == true ]]; then
+            selected[$option]=false
         else
-            selected[option]=true
+            selected[$option]=true
         fi
     }
 
     print_options() {
         # print options by overwriting the last lines
         local idx=0
-        for option in "${options[@]}"; do
+        for option in "${_options[@]}"; do
             local prefix="[ ]"
             if [[ ${selected[idx]} == true ]]; then
               prefix="  [\e[38;5;46m✔\e[0m]"
@@ -171,9 +171,9 @@ multiselect() {
             space)  toggle_option $active;;
             enter)  print_options -1; break;;
             up)     ((active--));
-                    if [ $active -lt 0 ]; then active=$((${#options[@]} - 1)); fi;;
+                    if [ $active -lt 0 ]; then active=$((${#_options[@]} - 1)); fi;;
             down)   ((active++));
-                    if [ $active -ge ${#options[@]} ]; then active=0; fi;;
+                    if [ $active -ge ${#_options[@]} ]; then active=0; fi;;
         esac
     done
 
