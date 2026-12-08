@@ -90,11 +90,15 @@ mkdir -p ${local_store}
 
 declare -r config_file="${local_store}/.config.yaml"
 
-declare -r yaml="${local_store}/yq"
-
 source_dependencies ${SRCDIR} 'utils.sh' 'opts.sh' 'yaml.sh' 'config.sh' 'git.sh' 'manifest.sh' 'menu.sh' || exit 1
 
 startup
+
+if which yq &>/dev/null; then
+  declare -r yaml=$(which yq)
+else
+  declare -r yaml="${local_store}/yq"
+fi
 
 [[ -f ${yaml} && -x ${yaml} ]] || install_yaml ${yaml} || close
 

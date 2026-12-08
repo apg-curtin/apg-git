@@ -1,6 +1,30 @@
 #!/bin/bash
 
 set -u
+  
+case "$(uname -s)" in
+  Linux)
+    os='linux'
+    ;;
+  Darwin)
+    os='darwin'
+    ;;
+  *)
+    abort "Invalid OS ${YELLOW}$(uname -s)"
+    ;;
+esac
+
+case "$(uname -m)" in
+  x86_64)
+    arch='amd64'
+    ;;
+  arm64)
+    arch='arm64'
+    ;;
+  *)
+    abort "Invalid architecture $(uname -m)"
+    ;;
+esac
 
 # string formatters
 if [[ -t 1 ]]
@@ -48,8 +72,14 @@ abort()
   exit 1
 }
 
-PREFIX="${HOME}/.local/share"
+DEFAULT_PREFIX="${HOME}/.local/share"
+ohai "Enter install prefix, or press [enter] to use default prefix [${DEFAULT_PREFIX}]"
+read PREFIX
+[[ -z ${PREFIX} ]] && PREFIX=${DEFAULT_PREFIX}
+
 INSTALL="${PREFIX}/apg-git"
+ohai "Installing into [${INSTALL}]"
+
 GIT_REMOTE="git@github.com:tpg-curtin/apg-git.git"
 
 if ! which git &>/dev/null; then
@@ -76,3 +106,25 @@ fi
 [[ ! -d ${HOME}/bin ]] && mkdir ${HOME}/bin
 
 ln -s ${INSTALL}/sync.sh ${HOME}/bin/apg-git
+
+yaml="${INSTALL}/yq"
+
+if ! which yq; then
+
+  yd_url="https://github.com/mikefarah/yq/releases/latest/download/yq_${os}_${arch}"
+  
+  echo -e "Installing yq (YAML parser)"
+  if which wget &>/dev/null; then
+    wget ${yd_url} -O ${yaml} 
+  elif which curl &>/dev/null; then
+    curl -L ${yd_url} -o ${yaml} 
+  else
+    abort "yq installation failed; could not find either wget or curl"
+  fi
+  if [[ ! -f ${yaml} ]]; then
+    abort "yq installation failed"
+  fi
+  chmod +x ${yaml}
+
+  ln -s ${yaml} ${HOME}/bin/yq
+fi
