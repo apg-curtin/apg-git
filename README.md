@@ -2,7 +2,9 @@
 Git project management tool for the APG
 
 ## Installation
-- Clone this repo somewhere of your choosing
-- Run `/path/to/sync.bash help` for further instructions.
+Paste this into your terminal:
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/tpg-curtin/apg-git/refs/heads/main/install.sh)"
+```
 
-edit to trigger update
+Run `apg-git help` for usage.
