@@ -82,6 +82,12 @@ ohai "Enter prefix for symlink to apg-git, or press [enter] to use default prefi
 read LINK_PREFIX
 [[ -z ${LINK_PREFIX} ]] && LINK_PREFIX=${DEFAULT_LINK_PREFIX}
 
+[[ ! -d ${PREFIX} ]] && mkdir -p ${PREFIX}
+[[ ! -d ${LINK_PREFIX} ]] && mkdir -p ${LINK_PREFIX}
+
+PREFIX=$(realpath ${PREFIX})
+LINK_PREFIX=$(realpath ${LINK_PREFIX})
+
 INSTALL="${PREFIX}/apg-git"
 LINK="${LINK_PREFIX}/apg-git"
 LINK_TARGET="${INSTALL}/apg-git"
@@ -95,7 +101,6 @@ if ! which git &>/dev/null; then
   abort "OOPS! Cannot locate git. Please install it"
 fi
 
-[[ ! -d ${PREFIX} ]] && mkdir -p ${PREFIX}
 
 if [[ -d ${INSTALL} ]]; then
   warn "APG-GIT already installed at ${INSTALL}"
