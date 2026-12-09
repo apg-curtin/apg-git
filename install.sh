@@ -111,16 +111,26 @@ else
 fi
 
 [[ ! -d ${LINK_PREFIX} ]] && mkdir ${LINK_PREFIX} 
-if [[ -L "${LINK}" ]]; then
-  if [[ ! -e "${LINK}" ]]; then
-    #symlink exists, target is missing. Just remove the link.
-    rm ${LINK}
-  else
-    abort "[${LINK} > $(readlink ${LINK})] already exists"
-  fi
-fi
 
-ln -s ${LINK_TARGET} ${LINK}
+make_link() {
+  local _LINK=${1}
+  local _LINK_TARGET=${2}
+  
+  if [[ -L "${_LINK}" ]]; then
+    if [[ ! -e "${_LINK}" ]]; then
+      #symlink exists, target is missing. Just remove the link.
+      rm ${_LINK}
+    elif [[ "$(readlink ${_LINK})" != "${_LINK_TARGET}" ]]; then
+      abort "[${_LINK} > $(readlink ${_LINK})] already exists"
+    else
+      return #Link exists and doesn't need replacing
+    fi
+  fi
+  ln -s ${_LINK_TARGET} ${_LINK}
+}
+
+make_link ${LINK} ${LINK_TARGET}
+
 
 yaml="${INSTALL}/yq"
 
@@ -145,15 +155,5 @@ if ! which yq; then
 
   YQ_LINK="${LINK_PREFIX}/yq"
 
-  if [[ -L "${YQ_LINK}" ]]; then
-    if [[ ! -e "${YQ_LINK}" ]]; then
-      #symlink exists, target is missing. Just remove the link.
-      rm ${YQ_LINK}
-    else
-      abort "[${YQ_LINK} > $(readlink ${YQ_LINK})] already exists"
-    fi
-  fi
-  
-  ohai "Linking [${YQ_LINK} -> ${yaml}]"
-  ln -s ${yaml} ${YQ_LINK} 
+  make_link ${YQ_LINK} ${yaml}
 fi
